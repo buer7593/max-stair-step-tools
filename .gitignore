@@ -1,0 +1,23 @@
+# Local/system files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+~$*
+
+# 3ds Max local backups and autosaves
+*.max.autobak
+*.mxs.bak
+autoback/
+renderoutput/
+
+# Runtime/cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
