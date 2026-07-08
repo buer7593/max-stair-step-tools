@@ -18,7 +18,7 @@ global xxRibbonWidthNormalizerLastState = #()
 global xxRibbonWidthNormalizerReference = undefined
 global xxRibbonWidthNormalizerLastAnalysis = undefined
 
-rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:440
+rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:440 height:475
 (
     local refData = undefined
     local lastCandidates = #()
@@ -34,13 +34,13 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
     spinner spnMinLength "最小长度比例%：" pos:[220,204] width:155 range:[1,100,25] type:#integer fieldwidth:55
     label lblCandidates "候选边：未计算" pos:[25,232] width:360 height:18
 
-    groupBox grpApply "第三步：应用参考边长度" pos:[10,265] width:400 height:120
+    groupBox grpApply "第三步：应用参考边长度" pos:[10,265] width:420 height:155
     spinner spnTargetLength "目标长度：" pos:[25,292] width:205 range:[0.001,100000,10.0] type:#worldUnits fieldwidth:85
-    radioButtons rdoFixed "固定端：" labels:#("高 Z 端不动", "低 Z 端不动", "中心不动") columns:3 pos:[25,322] default:1
-    checkbox chkTestCopy "只生成测试复制件" pos:[25,354] checked:true
-    button btnApply "应用到当前选择" pos:[220,350] width:165 height:26
+    radioButtons rdoFixed "固定端：" labels:#("自动", "外侧端不动", "内侧端不动", "高 Z 端不动", "低 Z 端不动", "中心不动") columns:3 pos:[25,322] default:1
+    checkbox chkTestCopy "只生成测试复制件" pos:[25,387] checked:true
+    button btnApply "应用到当前选择" pos:[240,383] width:165 height:26
 
-    button btnRestore "恢复上一次应用" pos:[25,397] width:360 height:24
+    button btnRestore "恢复上一次应用" pos:[25,435] width:380 height:24
 
     fn nodeIsValid n =
     (
@@ -50,6 +50,23 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
     fn isSupportedMesh obj =
     (
         (classOf obj == Editable_Poly) or (classOf obj == Editable_mesh)
+    )
+
+    fn isDirectEditableMesh obj =
+    (
+        (isSupportedMesh obj) and (try (obj.modifiers.count == 0) catch true)
+    )
+
+    fn canConvertGeometry obj =
+    (
+        try (superClassOf obj == GeometryClass) catch false
+    )
+
+    fn convertCopyToEditablePoly obj newName =
+    (
+        local tempObj = copy obj name:newName
+        try (convertToPoly tempObj) catch()
+        tempObj
     )
 
     fn getVertLocal obj idx =
@@ -79,6 +96,12 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
     fn getWorldPos obj idx =
     (
         (getVertLocal obj idx) * obj.transform
+    )
+
+    fn getObjectWorldCenter obj =
+    (
+        local bb = nodeGetBoundingBox obj (matrix3 1)
+        (bb[1] + bb[2]) / 2.0
     )
 
     fn setWorldPos obj idx worldP =
@@ -124,7 +147,7 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         #(edgeId, v1, v2, p1, p2, len, dir, dz, xy)
     )
 
-    fn getEdgeDataById obj edgeId =
+    fn getEdgeDataByIdCore obj edgeId =
     (
         if classOf obj == Editable_Poly then
         (
@@ -139,9 +162,60 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         else undefined
     )
 
+    fn getEdgeDataById obj edgeId =
+    (
+        if isDirectEditableMesh obj then
+            getEdgeDataByIdCore obj edgeId
+        else if canConvertGeometry obj then
+        (
+            local tempObj = undefined
+            local edgeData = undefined
+            try
+            (
+                tempObj = convertCopyToEditablePoly obj (uniqueName "__SideWallReadTemp_DeleteMe")
+                if isSupportedMesh tempObj do edgeData = getEdgeDataByIdCore tempObj edgeId
+            )
+            catch()
+            try (if tempObj != undefined do delete tempObj) catch()
+            edgeData
+        )
+        else undefined
+    )
+
     fn getSelectedEdgeIds obj =
     (
-        if classOf obj == Editable_Poly then
+        local currentModResult = #()
+        try
+        (
+            local currentObj = modPanel.getCurrentObject()
+            if classOf currentObj == Edit_Poly do
+            (
+                local sel = EditPolyMod.GetSelection currentObj #Edge
+                currentModResult = baToArray sel
+            )
+        )
+        catch()
+
+        if currentModResult.count > 0 then return currentModResult
+
+        local modifierResult = #()
+        try
+        (
+            for i = 1 to obj.modifiers.count while modifierResult.count == 0 do
+            (
+                local m = obj.modifiers[i]
+                if classOf m == Edit_Poly do
+                (
+                    local sel = EditPolyMod.GetSelection m #Edge
+                    modifierResult = baToArray sel
+                )
+            )
+        )
+        catch()
+
+        if modifierResult.count > 0 then
+            modifierResult
+        else if classOf obj == Editable_Poly then
             baToArray (polyop.getEdgeSelection obj)
         else if classOf obj == Editable_mesh then
             baToArray (getEdgeSelection obj)
@@ -165,6 +239,16 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         ids
     )
 
+    fn setEdgeSelectionByIds obj ids =
+    (
+        local ba = #{}
+        for id in ids do ba[id] = true
+        if classOf obj == Editable_Poly then
+            polyop.setEdgeSelection obj ba
+        else if classOf obj == Editable_mesh then
+            setEdgeSelection obj ba
+    )
+
     fn getReferenceFromSelection obj =
     (
         if not isSupportedMesh obj then undefined
@@ -174,6 +258,17 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
             if ids.count != 1 then undefined
             else getEdgeDataById obj ids[1]
         )
+    )
+
+    fn clearReference =
+    (
+        refData = undefined
+        lastCandidates = #()
+        xxRibbonWidthNormalizerReference = undefined
+        xxRibbonWidthNormalizerLastAnalysis = undefined
+        lblRef1.text = "参考边：未读取"
+        lblRef2.text = "长度 / Z差 / XY差：-"
+        lblCandidates.text = "候选边：未计算"
     )
 
     fn formatEdgeInfo edgeData =
@@ -186,7 +281,11 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
     fn readReference obj =
     (
         local edgeData = getReferenceFromSelection obj
-        if edgeData == undefined then false
+        if edgeData == undefined then
+        (
+            clearReference()
+            false
+        )
         else
         (
             refData = #(obj.name, edgeData)
@@ -216,14 +315,23 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         if refData == undefined then #()
         else
         (
+            local sourceObj = obj
+            local workingObj = obj
+            local tempObj = undefined
+            if not isDirectEditableMesh workingObj and canConvertGeometry workingObj do
+            (
+                tempObj = convertCopyToEditablePoly workingObj (uniqueName "__SideWallCandidateTemp_DeleteMe")
+                workingObj = tempObj
+            )
             local refEdge = refData[2]
-            local ids = if rdoApplyMode.state == 1 then getAllEdgeIds obj else getSelectedEdgeIds obj
+            local ids = if rdoApplyMode.state == 1 then getAllEdgeIds workingObj else getSelectedEdgeIds sourceObj
             local result = #()
             for id in ids do
             (
-                local edgeData = getEdgeDataById obj id
+                local edgeData = getEdgeDataById workingObj id
                 if isSameDirection edgeData refEdge spnAngle.value spnMinLength.value do append result edgeData
             )
+            try (if tempObj != undefined do delete tempObj) catch()
             lastCandidates = result
             lblCandidates.text = "候选边：" + (result.count as string)
             xxRibbonWidthNormalizerLastAnalysis = #(refEdge[6], result.count)
@@ -265,6 +373,19 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         if not found do append targets #(idx, worldP, 1)
     )
 
+    fn xyDistanceFromCenter p center =
+    (
+        local dx = p.x - center.x
+        local dy = p.y - center.y
+        sqrt ((dx * dx) + (dy * dy))
+    )
+
+    fn addAnchoredLengthTarget targets anchorIdx moveIdx anchorP moveP targetLength =
+    (
+        local moveDir = normalizeSafe (moveP - anchorP)
+        if moveDir != undefined do addTarget targets moveIdx (anchorP + (moveDir * targetLength))
+    )
+
     fn applyReferenceLength obj targetLength fixedMode =
     (
         local candidates = collectCandidateEdges obj
@@ -272,6 +393,10 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
         else
         (
             local targets = #()
+            local center = getObjectWorldCenter obj
+            local refEdge = if refData != undefined then refData[2] else undefined
+            local useHorizontalWidthMode = false
+            if refEdge != undefined do useHorizontalWidthMode = refEdge[9] >= refEdge[8]
             for edgeData in candidates do
             (
                 local v1 = edgeData[2]
@@ -285,18 +410,39 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
                     local lowIdx = if p1.z >= p2.z then v2 else v1
                     local highP = if p1.z >= p2.z then p1 else p2
                     local lowP = if p1.z >= p2.z then p2 else p1
+                    local d1 = xyDistanceFromCenter p1 center
+                    local d2 = xyDistanceFromCenter p2 center
+                    local outerIdx = if d1 >= d2 then v1 else v2
+                    local innerIdx = if d1 >= d2 then v2 else v1
+                    local outerP = if d1 >= d2 then p1 else p2
+                    local innerP = if d1 >= d2 then p2 else p1
                     local lowDir = normalizeSafe (lowP - highP)
                     local highDir = normalizeSafe (highP - lowP)
 
-                    if fixedMode == 1 and lowDir != undefined then
+                    if fixedMode == 1 then
+                    (
+                        if useHorizontalWidthMode then
+                            addAnchoredLengthTarget targets outerIdx innerIdx outerP innerP targetLength
+                        else if lowDir != undefined then
+                            addTarget targets lowIdx (highP + (lowDir * targetLength))
+                    )
+                    else if fixedMode == 2 then
+                    (
+                        addAnchoredLengthTarget targets outerIdx innerIdx outerP innerP targetLength
+                    )
+                    else if fixedMode == 3 then
+                    (
+                        addAnchoredLengthTarget targets innerIdx outerIdx innerP outerP targetLength
+                    )
+                    else if fixedMode == 4 and lowDir != undefined then
                     (
                         addTarget targets lowIdx (highP + (lowDir * targetLength))
                     )
-                    else if fixedMode == 2 and highDir != undefined then
+                    else if fixedMode == 5 and highDir != undefined then
                     (
                         addTarget targets highIdx (lowP + (highDir * targetLength))
                     )
-                    else if fixedMode == 3 then
+                    else if fixedMode == 6 then
                     (
                         local center = (p1 + p2) / 2.0
                         local p1Dir = normalizeSafe (p1 - center)
@@ -328,12 +474,13 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
             local obj = selection[1]
             if readReference obj then
             (
-                collectCandidateEdges obj
+                local c = collectCandidateEdges obj
+                if c.count == 0 do lblCandidates.text = "候选边：0（请用测试复制件或调大方向容差）"
                 format "已读取参考边：%，%。\n" obj.name lblRef2.text
             )
             else
             (
-                messageBox "读取失败：请进入 Edge 子对象模式，并且只选中 1 条参考边。" title:"侧墙参考边统一"
+                messageBox "读取失败：请进入 Edge 子对象模式，并且只选中 1 条参考边。带修改器对象请确认选中的是 Edit Poly 修改器里的边。" title:"侧墙参考边统一"
             )
         )
     )
@@ -368,23 +515,33 @@ rollout xxRibbonWidthNormalizerRollout "侧墙参考边统一" width:420 height:
             local obj = selection[1]
             if chkTestCopy.checked then
             (
-                local testObj = copy obj name:(uniqueName "__SideWallEdgeTest_DeleteMe")
+                local sourceEdgeIds = getSelectedEdgeIds obj
+                local testObj = if isDirectEditableMesh obj then copy obj name:(uniqueName "__SideWallEdgeTest_DeleteMe") else convertCopyToEditablePoly obj (uniqueName "__SideWallEdgeTest_DeleteMe")
+                if sourceEdgeIds.count > 0 do setEdgeSelectionByIds testObj sourceEdgeIds
                 select testObj
                 undo "侧墙参考边统一测试复制件" on
                 (
-                    applyReferenceLength testObj spnTargetLength.value rdoFixed.state
+                    if not applyReferenceLength testObj spnTargetLength.value rdoFixed.state do
+                        messageBox "测试复制件应用失败：候选边为 0。请检查参考边、方向容差、最小长度比例，或切换为只处理当前选中边。" title:"侧墙参考边统一"
                 )
                 messageBox ("已生成测试复制件：" + testObj.name) title:"侧墙参考边统一"
             )
             else
             (
-                xxRibbonWidthNormalizerLastState = #(storeState obj)
-                undo "侧墙参考边统一" on
+                if not isDirectEditableMesh obj then
                 (
-                    if applyReferenceLength obj spnTargetLength.value rdoFixed.state then
-                        format "侧墙参考边统一完成，目标长度：%。\n" spnTargetLength.value
-                    else
-                        messageBox "应用失败：没有找到候选边。请检查参考边、方向容差或切换为只处理当前选中边。" title:"侧墙参考边统一"
+                    messageBox "当前对象带修改器或不是 Editable Poly/Mesh。为避免破坏原模型，请先保持“只生成测试复制件”验证；如果要改原模型，请手动转为 Editable Poly 后再取消测试复制件应用。" title:"侧墙参考边统一"
+                )
+                else
+                (
+                    xxRibbonWidthNormalizerLastState = #(storeState obj)
+                    undo "侧墙参考边统一" on
+                    (
+                        if applyReferenceLength obj spnTargetLength.value rdoFixed.state then
+                            format "侧墙参考边统一完成，目标长度：%。\n" spnTargetLength.value
+                        else
+                            messageBox "应用失败：没有找到候选边。请检查参考边、方向容差、最小长度比例，或切换为只处理当前选中边。" title:"侧墙参考边统一"
+                    )
                 )
             )
         )

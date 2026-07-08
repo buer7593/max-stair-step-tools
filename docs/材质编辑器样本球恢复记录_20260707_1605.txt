@@ -1,0 +1,46 @@
+Max material editor slot backup before cleanup
+time=2026-07-07 16:05 +08:00
+maxFile=D:\项目文件夹\2026年\6.30冰雪城堡内\冰雪城堡内7.1.max
+renderer=Arnold:Arnold
+
+Compact Material Editor slots:
+SLOT 1 name=人比1_01___Default class=PhysicalMaterial
+SLOT 2 name=02 - Default class=PhysicalMaterial
+SLOT 3 name=03 - Default class=PhysicalMaterial
+SLOT 4 name=04 - Default class=PhysicalMaterial
+SLOT 5 name=05 - Default class=PhysicalMaterial
+SLOT 6 name=06 - Default class=PhysicalMaterial
+SLOT 7 name=07 - Default class=PhysicalMaterial
+SLOT 8 name=08 - Default class=PhysicalMaterial
+SLOT 9 name=09 - Default class=PhysicalMaterial
+SLOT 10 name=10 - Default class=PhysicalMaterial
+SLOT 11 name=11 - Default class=PhysicalMaterial
+SLOT 12 name=12 - Default class=PhysicalMaterial
+SLOT 13 name=13 - Default class=PhysicalMaterial
+SLOT 14 name=14 - Default class=PhysicalMaterial
+SLOT 15 name=15 - Default class=PhysicalMaterial
+SLOT 16 name=16 - Default class=PhysicalMaterial
+SLOT 17 name=17 - Default class=PhysicalMaterial
+SLOT 18 name=18 - Default class=PhysicalMaterial
+SLOT 19 name=19 - Default class=PhysicalMaterial
+SLOT 20 name=20 - Default class=PhysicalMaterial
+SLOT 21 name=21 - Default class=PhysicalMaterial
+SLOT 22 name=22 - Default class=PhysicalMaterial
+SLOT 23 name=23 - Default class=PhysicalMaterial
+SLOT 24 name=24 - Default class=PhysicalMaterial
+
+Scene materials:
+MAT 1 name=Standardmaterial class=Standardmaterial
+  bitmap=D:\项目文件夹\2026年\6.30冰雪城堡内\拆分\楼梯正视图1.png exists=true
+MAT 2 name=Standardmaterial class=Standardmaterial
+  bitmap=D:\项目文件夹\2026年\6.30冰雪城堡内\拆分\楼梯顶视图.png exists=true
+MAT 3 name=人比1_01___Default class=PhysicalMaterial
+MAT 4 name=07 - Default class=PhysicalMaterial
+MAT 5 name=Scene_ZD_BXQY1_cbn2 class=Standardmaterial
+  bitmap=D:\项目文件夹\2026年\5.8木兰兵营战斗场景\unity\textures\DefaultMaterial_D.png exists=false
+MAT 6 name=Material #59 class=Multimaterial
+  bitmap=D:\项目文件夹\2026年\5.8木兰兵营战斗场景\unity\textures\DefaultMaterial_D.png exists=false
+
+Applied cleanup target:
+- Redirect missing DefaultMaterial_D.png to D:\项目文件夹\2026年\6.30冰雪城堡内\Unity\textures\DefaultMaterial_D.png
+- Replace Compact Material Editor slots with light StandardMaterial samples only; scene material assignments are not intentionally changed.
