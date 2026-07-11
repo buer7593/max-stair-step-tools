@@ -1,5 +1,5 @@
 /*
-  Max 楼梯高度匹配工具 - 中文版
+  Max 样条线匹配楼梯高度工具 - 中文版
   用途：把楼梯下方的弧形条、侧边模型、扶手底件等，按已完成楼梯片的高度趋势自动贴上去。
 
   推荐流程：
@@ -15,7 +15,7 @@ global xxStairHeightMatcherSamples = #()
 global xxStairHeightMatcherNearestSamples = #()
 global xxStairHeightMatcherLastState = #()
 
-rollout xxStairHeightMatcherRollout "楼梯高度匹配工具" width:420 height:540
+rollout xxStairHeightMatcherRollout "样条线匹配楼梯高度工具" width:420 height:540
 (
     local pickedCenter = undefined
     local sampleCenter = undefined
@@ -551,7 +551,7 @@ rollout xxStairHeightMatcherRollout "楼梯高度匹配工具" width:420 height:
         local objs = selection as array
         if objs.count < 2 then
         (
-            messageBox "请先选择已经抬高好的楼梯片，至少两个。" title:"楼梯高度匹配工具"
+            messageBox "请先选择已经抬高好的楼梯片，至少两个。" title:"样条线匹配楼梯高度工具"
         )
         else
         (
@@ -565,14 +565,14 @@ rollout xxStairHeightMatcherRollout "楼梯高度匹配工具" width:420 height:
     (
         if xxStairHeightMatcherSamples.count < 2 then
         (
-            messageBox "请先记录楼梯高度样本。" title:"楼梯高度匹配工具"
+            messageBox "请先记录楼梯高度样本。" title:"样条线匹配楼梯高度工具"
         )
         else
         (
             local targets = selection as array
             if targets.count < 1 then
             (
-                messageBox "请先选择要匹配到楼梯上的模型。" title:"楼梯高度匹配工具"
+                messageBox "请先选择要匹配到楼梯上的模型。" title:"样条线匹配楼梯高度工具"
             )
             else
             (
@@ -587,7 +587,7 @@ rollout xxStairHeightMatcherRollout "楼梯高度匹配工具" width:420 height:
                     )
                 )
 
-                messageBox ("已处理 " + (doneCount as string) + " 个模型。") title:"楼梯高度匹配工具"
+                messageBox ("已处理 " + (doneCount as string) + " 个模型。") title:"样条线匹配楼梯高度工具"
             )
         )
     )
@@ -596,7 +596,7 @@ rollout xxStairHeightMatcherRollout "楼梯高度匹配工具" width:420 height:
     (
         if xxStairHeightMatcherLastState.count == 0 then
         (
-            messageBox "当前会话还没有可恢复的上一次匹配结果。" title:"楼梯高度匹配工具"
+            messageBox "当前会话还没有可恢复的上一次匹配结果。" title:"样条线匹配楼梯高度工具"
         )
         else
         (
